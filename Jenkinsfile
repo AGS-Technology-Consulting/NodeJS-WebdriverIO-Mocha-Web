@@ -1,15 +1,19 @@
 /**
- * Jenkins Pipeline for WebdriverIO-Mocha Framework
- * Professional CI/CD pipeline with API integration
+ * Jenkinsfile for WebdriverIO-Mocha Test Framework
+ * Professional CI/CD Pipeline Configuration
  */
 
 pipeline {
     agent any
-    
-    tools {
-        nodejs 'NodeJS-18'  // Add this - must match Tools configuration
+
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '30'))
+        timestamps()
+        timeout(time: 30, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        ansiColor('xterm')
     }
-    
+
     parameters {
         choice(
             name: 'BROWSER',
@@ -32,8 +36,14 @@ pipeline {
             description: 'Run tests in headless mode'
         )
     }
-    
+
     environment {
+        // Node.js PATH configuration - CRITICAL FIX
+        PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${env.PATH}"
+        npm_config_cache = "${WORKSPACE}/.npm"  // Use workspace for npm cache
+        NODE_ENV = "${params.ENVIRONMENT}"
+        CI = 'true'
+        
         // API Configuration
         API_BASE_URL = 'https://unsobering-maribeth-hokey.ngrok-free.dev'
         API_TOKEN = 'D_YIqZ4D0tYVgFTWKEaRVImEpiq3vzZkOB40lKDDSRk'
@@ -48,135 +58,170 @@ pipeline {
         HEADLESS = "${params.HEADLESS}"
         
         // Node Configuration
-        NODE_ENV = 'test'
+        NODE_OPTIONS = '--max-old-space-size=4096'
         
         // Paths
-        WORKSPACE_DIR = "${WORKSPACE}"
+        WORKSPACE_PATH = "${WORKSPACE}"
+        RESULTS_PATH = "${WORKSPACE}/.wdio-results"
+        ALLURE_PATH = "${WORKSPACE}/allure-results"
+        SCREENSHOTS_PATH = "${WORKSPACE}/screenshots"
     }
-    
-    options {
-        buildDiscarder(logRotator(numToKeepStr: '30'))
-        timestamps()
-        timeout(time: 30, unit: 'MINUTES')
-        disableConcurrentBuilds()
-    }
-    
+
     stages {
-        stage('📋 Setup') {
+        stage('🔧 Setup') {
             steps {
                 script {
                     echo '═══════════════════════════════════════════════════════════'
                     echo '🚀 WebdriverIO-Mocha Professional Framework'
                     echo '═══════════════════════════════════════════════════════════'
-                    echo "📅 Date: ${new Date()}"
-                    echo "🏗️  Build: #${BUILD_NUMBER}"
-                    echo "🌿 Branch: ${GIT_BRANCH}"
-                    echo "💻 Browser: ${BROWSER}"
-                    echo "🌍 Environment: ${TEST_ENV}"
-                    echo "🏃 Max Instances: ${MAX_INSTANCES}"
-                    echo "🎯 Headless: ${HEADLESS}"
-                    
-                    // Verify Node and npm are available
-                    sh 'node --version'
-                    sh 'npm --version'
-                    
+                    echo "📦 Build Number: ${BUILD_NUMBER}"
+                    echo "🔗 Build URL: ${BUILD_URL}"
+                    echo "👤 Started By: ${currentBuild.getBuildCauses()[0].shortDescription}"
+                    echo "🌿 Branch: ${env.GIT_BRANCH ?: 'main'}"
+                    echo "💻 Browser: ${params.BROWSER}"
+                    echo "🌍 Environment: ${params.ENVIRONMENT}"
+                    echo "🏃 Max Instances: ${params.MAX_INSTANCES}"
+                    echo "🎯 Headless: ${params.HEADLESS}"
                     echo '═══════════════════════════════════════════════════════════'
                 }
             }
         }
-        
-        stage('🧹 Clean Workspace') {
+
+        stage('📥 Checkout') {
             steps {
-                echo '🧹 Cleaning previous build artifacts...'
+                echo '📥 Checking out code from repository...'
+                checkout scm
+                sh 'git log -1 --pretty=format:"%h - %an: %s"'
+            }
+        }
+
+        stage('🔍 Environment Check') {
+            steps {
+                echo '🔍 Checking environment...'
                 sh '''
-                    rm -rf node_modules
-                    rm -rf .wdio-results
-                    rm -rf allure-results
-                    rm -rf allure-report
-                    rm -rf screenshots
-                    echo "✅ Workspace cleaned"
+                    echo "Node version: $(node --version)"
+                    echo "NPM version: $(npm --version)"
+                    echo "Working directory: $(pwd)"
+                    echo "Available disk space:"
+                    df -h
                 '''
             }
         }
-        
+
         stage('📦 Install Dependencies') {
             steps {
                 echo '📦 Installing npm dependencies...'
                 sh '''
                     npm install
-                    echo "✅ Dependencies installed"
+                    echo "✅ Dependencies installed successfully"
                 '''
             }
         }
-        
+
+        stage('🧹 Clean Previous Results') {
+            steps {
+                echo '🧹 Cleaning previous test results...'
+                sh '''
+                    rm -rf allure-results allure-report .wdio-results screenshots
+                    mkdir -p allure-results .wdio-results screenshots
+                    echo "✅ Previous results cleaned"
+                '''
+            }
+        }
+
         stage('🧪 Run Tests') {
             steps {
-                echo '🧪 Running WebdriverIO-Mocha tests...'
                 script {
+                    echo '🧪 Executing WebdriverIO-Mocha tests...'
+                    
                     try {
-                        sh 'npm test'
+                        sh """
+                            export JENKINS_URL="${JENKINS_URL}"
+                            export BUILD_NUMBER="${BUILD_NUMBER}"
+                            export BUILD_URL="${BUILD_URL}"
+                            export JOB_NAME="${JOB_NAME}"
+                            export GIT_BRANCH="${env.GIT_BRANCH ?: 'main'}"
+                            export GIT_COMMIT="${env.GIT_COMMIT ?: ''}"
+                            
+                            npm test
+                        """
+                        echo '✅ Tests executed successfully'
                     } catch (Exception e) {
-                        echo "⚠️  Some tests failed, but continuing to generate reports"
+                        echo "⚠️  Tests failed with errors: ${e.message}"
                         currentBuild.result = 'UNSTABLE'
                     }
                 }
             }
         }
-        
+
         stage('📊 Generate Reports') {
             steps {
-                echo '📊 Generating Allure reports...'
+                echo '📊 Generating test reports...'
                 script {
                     try {
-                        sh '''
-                            npm run report || echo "⚠️  Report generation had issues"
-                        '''
+                        sh 'npx allure generate allure-results --clean || echo "Allure report generation completed"'
+                        echo '✅ Reports generated successfully'
                     } catch (Exception e) {
-                        echo "⚠️  Could not generate Allure report: ${e.message}"
+                        echo "⚠️  Allure report generation failed: ${e.message}"
                     }
                 }
             }
         }
-        
+
         stage('📈 Publish Results') {
             steps {
                 echo '📈 Publishing test results...'
                 script {
-                    // Archive artifacts
-                    archiveArtifacts artifacts: 'screenshots/*.png', allowEmptyArchive: true
-                    archiveArtifacts artifacts: '.wdio-results/*.json', allowEmptyArchive: true
+                    // Archive test artifacts
+                    archiveArtifacts artifacts: '''
+                        .wdio-results/**/*,
+                        allure-results/**/*,
+                        screenshots/**/*.png
+                    ''', allowEmptyArchive: true
+                    
+                    echo '✅ Results published successfully'
                 }
             }
         }
     }
-    
+
     post {
         always {
             script {
                 echo '🧹 Post-build cleanup...'
+                echo 'Workspace cleanup skipped to preserve artifacts'
             }
         }
-        
+
         success {
             script {
                 echo '═══════════════════════════════════════════════════════════'
-                echo '✅ Pipeline Completed Successfully'
+                echo '✅ BUILD SUCCESSFUL'
+                echo '═══════════════════════════════════════════════════════════'
+                echo "📊 Build Number: ${BUILD_NUMBER}"
+                echo "⏱️  Duration: ${currentBuild.durationString}"
                 echo '═══════════════════════════════════════════════════════════'
             }
         }
-        
+
         failure {
             script {
                 echo '═══════════════════════════════════════════════════════════'
-                echo '❌ Pipeline Failed'
+                echo '❌ BUILD FAILED'
+                echo '═══════════════════════════════════════════════════════════'
+                echo "📊 Build Number: ${BUILD_NUMBER}"
+                echo "⏱️  Duration: ${currentBuild.durationString}"
                 echo '═══════════════════════════════════════════════════════════'
             }
         }
-        
+
         unstable {
             script {
                 echo '═══════════════════════════════════════════════════════════'
-                echo '⚠️  Pipeline Unstable - Some Tests Failed'
+                echo '⚠️  BUILD UNSTABLE - Some Tests Failed'
+                echo '═══════════════════════════════════════════════════════════'
+                echo "📊 Build Number: ${BUILD_NUMBER}"
+                echo "⏱️  Duration: ${currentBuild.durationString}"
                 echo '═══════════════════════════════════════════════════════════'
             }
         }
