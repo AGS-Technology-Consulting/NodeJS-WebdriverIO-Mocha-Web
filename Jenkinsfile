@@ -31,9 +31,9 @@ pipeline {
     }
     
     environment {
-        // API Configuration
+        // API Configuration - Will read from .env file
         API_BASE_URL = 'https://unsobering-maribeth-hokey.ngrok-free.dev'
-        API_TOKEN = credentials('api-token')
+        API_TOKEN = 'D_YIqZ4D0tYVgFTWKEaRVImEpiq3vzZkOB40lKDDSRk'  // Direct value instead of credentials()
         ORG_ID = '374060a8-925c-49aa-8495-8a823949f3e0'
         CREATED_BY = 'c9279b2d-701c-48eb-9122-fbeae465771c'
         
