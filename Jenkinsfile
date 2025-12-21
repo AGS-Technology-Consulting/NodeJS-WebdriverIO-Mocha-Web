@@ -134,20 +134,6 @@ pipeline {
             steps {
                 echo '📈 Publishing test results...'
                 script {
-                    // Publish Allure Report
-                    try {
-                        allure([
-                            includeProperties: false,
-                            jdk: '',
-                            properties: [],
-                            reportBuildPolicy: 'ALWAYS',
-                            results: [[path: 'allure-results']]
-                        ])
-                        echo "✅ Allure report published"
-                    } catch (Exception e) {
-                        echo "⚠️  Could not publish Allure report: ${e.message}"
-                    }
-                    
                     // Archive artifacts
                     archiveArtifacts artifacts: 'screenshots/*.png', allowEmptyArchive: true
                     archiveArtifacts artifacts: '.wdio-results/*.json', allowEmptyArchive: true
@@ -158,13 +144,9 @@ pipeline {
     
     post {
         always {
-            echo '🧹 Cleaning up...'
-            cleanWs(
-                deleteDirs: true,
-                patterns: [
-                    [pattern: 'node_modules', type: 'INCLUDE']
-                ]
-            )
+            script {
+                echo '🧹 Post-build cleanup...'
+            }
         }
         
         success {
