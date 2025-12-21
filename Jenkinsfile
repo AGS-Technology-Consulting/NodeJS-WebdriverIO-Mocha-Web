@@ -1,11 +1,14 @@
 /**
  * Jenkins Pipeline for WebdriverIO-Mocha Framework
  * Professional CI/CD pipeline with API integration
- * @author Pravin Gamit - Senior QA Automation Engineer
  */
 
 pipeline {
     agent any
+    
+    tools {
+        nodejs 'NodeJS-18'  // Add this - must match Tools configuration
+    }
     
     parameters {
         choice(
@@ -31,9 +34,9 @@ pipeline {
     }
     
     environment {
-        // API Configuration - Will read from .env file
+        // API Configuration
         API_BASE_URL = 'https://unsobering-maribeth-hokey.ngrok-free.dev'
-        API_TOKEN = 'D_YIqZ4D0tYVgFTWKEaRVImEpiq3vzZkOB40lKDDSRk'  // Direct value instead of credentials()
+        API_TOKEN = 'D_YIqZ4D0tYVgFTWKEaRVImEpiq3vzZkOB40lKDDSRk'
         ORG_ID = '374060a8-925c-49aa-8495-8a823949f3e0'
         CREATED_BY = 'c9279b2d-701c-48eb-9122-fbeae465771c'
         
@@ -72,6 +75,11 @@ pipeline {
                     echo "🌍 Environment: ${TEST_ENV}"
                     echo "🏃 Max Instances: ${MAX_INSTANCES}"
                     echo "🎯 Headless: ${HEADLESS}"
+                    
+                    // Verify Node and npm are available
+                    sh 'node --version'
+                    sh 'npm --version'
+                    
                     echo '═══════════════════════════════════════════════════════════'
                 }
             }
