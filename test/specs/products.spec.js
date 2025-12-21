@@ -1,7 +1,6 @@
 /**
  * Products Test Suite
  * Test cases for products/inventory functionality
- * @author Pravin Gamit - Senior QA Automation Engineer
  */
 
 const { expect } = require('chai');

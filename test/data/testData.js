@@ -1,7 +1,6 @@
 /**
  * Test Data
  * Contains test data for automation tests
- * @author Pravin Gamit - Senior QA Automation Engineer
  */
 
 module.exports = {

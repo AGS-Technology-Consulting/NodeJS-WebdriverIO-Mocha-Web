@@ -1,7 +1,6 @@
 /**
  * Base Page Object
  * Contains common methods used across all pages
- * @author Pravin Gamit - Senior QA Automation Engineer
  */
 
 class BasePage {

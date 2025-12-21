@@ -1,7 +1,6 @@
 /**
  * API Helper for WebdriverIO-Mocha Framework
  * Professional API integration with Jenkins for test execution tracking
- * @author Pravin Gamit - Senior QA Automation Engineer
  * @framework WebdriverIO + Mocha
  * @version 1.0.0
  */

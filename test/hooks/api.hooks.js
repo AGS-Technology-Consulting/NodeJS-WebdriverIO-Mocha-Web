@@ -1,7 +1,6 @@
 /**
  * Mocha Hooks for API Integration
  * Handles API calls at test lifecycle points
- * @author Pravin Gamit - Senior QA Automation Engineer
  */
 
 const apiHelper = require('../../helpers/APIHelper');

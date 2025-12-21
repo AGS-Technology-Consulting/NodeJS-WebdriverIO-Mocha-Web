@@ -1,7 +1,6 @@
 /**
  * Products Page Object
  * Page object for SauceDemo products/inventory page
- * @author Pravin Gamit - Senior QA Automation Engineer
  */
 
 const BasePage = require('./BasePage');

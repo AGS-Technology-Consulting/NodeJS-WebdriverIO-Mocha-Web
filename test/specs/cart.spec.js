@@ -1,7 +1,6 @@
 /**
  * Cart Test Suite
  * Test cases for shopping cart functionality
- * @author Pravin Gamit - Senior QA Automation Engineer
  */
 
 const { expect } = require('chai');

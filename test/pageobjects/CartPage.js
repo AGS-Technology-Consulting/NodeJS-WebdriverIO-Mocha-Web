@@ -1,7 +1,6 @@
 /**
  * Cart Page Object
  * Page object for SauceDemo shopping cart page
- * @author Pravin Gamit - Senior QA Automation Engineer
  */
 
 const BasePage = require('./BasePage');

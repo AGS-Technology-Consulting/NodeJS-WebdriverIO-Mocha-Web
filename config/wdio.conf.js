@@ -1,7 +1,6 @@
 /**
  * WebdriverIO Configuration
  * Professional Mocha Framework with Jenkins API Integration
- * @author Pravin Gamit - Senior QA Automation Engineer
  * @version 1.0.0
  */
 
